@@ -20,7 +20,9 @@ h2 {
   line-height: 1.2;
 }
 
-input {
+input,
+select,
+textarea {
   padding: 8px 12px;
   font: inherit;
   color: var(--heading);
@@ -50,6 +52,10 @@ button.link {
   color: var(--accent);
   background: none;
   text-decoration: underline;
+}
+
+button.danger {
+  background: #c9372c;
 }
 
 button.secondary {

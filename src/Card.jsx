@@ -1,38 +1,52 @@
-import { useState } from 'react'
-import TitleForm from './TitleForm'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import DueDate from './DueDate'
 
-function Card({ card, onEdit, onDelete }) {
-  const [editing, setEditing] = useState(false)
+function Card({ card, labels, onOpen }) {
+  const cardLabels = labels.filter((label) => card.label_ids.includes(label.id))
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
+    useSortable({
+      id: card.id,
+      data: { type: 'card', listId: card.list_id, title: card.title },
+      attributes: { role: 'group', roleDescription: 'draggable card' },
+    })
 
-  async function handleEdit(title) {
-    const saved = await onEdit(card.id, title)
-    if (saved) setEditing(false)
-    return saved
+  function setRefs(node) {
+    setNodeRef(node)
+    setActivatorNodeRef(node)
   }
 
+  const doneCount = card.checklist.filter((item) => item.done).length
+  const allDone = doneCount === card.checklist.length
+
   return (
-    <li className="card">
-      {editing ? (
-        <TitleForm
-          label="Card title"
-          buttonText="Save"
-          initialTitle={card.title}
-          maxLength={200}
-          onSave={handleEdit}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <>
-          <p>{card.title}</p>
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => setEditing(true)}>
-              Edit
-            </button>
-            <button type="button" className="secondary" onClick={() => onDelete(card)}>
-              Delete
-            </button>
-          </div>
-        </>
+    <li
+      ref={setRefs}
+      className={isDragging ? 'card dragging' : 'card'}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      onClick={() => onOpen(card.id)}
+    >
+      {cardLabels.length > 0 && (
+        <div className="badges card-labels">
+          {cardLabels.map((label) => (
+            <span key={label.id} className={`badge label-${label.color}`}>{label.name}</span>
+          ))}
+        </div>
+      )}
+      {/* A button so the card can also be opened with the keyboard. */}
+      <button type="button" className="card-title">{card.title}</button>
+      {(card.due_date || card.description || card.checklist.length > 0) && (
+        <div className="badges">
+          {card.due_date && <DueDate date={card.due_date} />}
+          {card.checklist.length > 0 && (
+            <span className={allDone ? 'badge label-green' : 'badge'}>
+              Checklist {doneCount}/{card.checklist.length}
+            </span>
+          )}
+          {card.description && <span className="badge">Has description</span>}
+        </div>
       )}
     </li>
   )
