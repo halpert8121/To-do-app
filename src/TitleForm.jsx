@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 // A one-line form for naming something. onSave returns true if it worked.
-function TitleForm({ label, buttonText, initialTitle = '', onSave, onCancel }) {
+function TitleForm({ label, buttonText, initialTitle = '', maxLength = 100, onSave, onCancel }) {
   const [title, setTitle] = useState(initialTitle)
   const [busy, setBusy] = useState(false)
 
@@ -19,7 +19,7 @@ function TitleForm({ label, buttonText, initialTitle = '', onSave, onCancel }) {
       <input
         aria-label={label}
         placeholder={label}
-        maxLength={100}
+        maxLength={maxLength}
         required
         autoFocus={Boolean(onCancel)}
         value={title}

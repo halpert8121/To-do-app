@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import Card from './Card'
 import TitleForm from './TitleForm'
 
-function List({ list, onRename, onDelete }) {
+function List({ list, cards, onRename, onDelete, onAddCard, onEditCard, onDeleteCard }) {
   const [renaming, setRenaming] = useState(false)
 
   async function handleRename(title) {
@@ -23,7 +24,7 @@ function List({ list, onRename, onDelete }) {
       ) : (
         <>
           <h2>{list.title}</h2>
-          <div className="list-actions">
+          <div className="actions">
             <button type="button" className="secondary" onClick={() => setRenaming(true)}>
               Rename
             </button>
@@ -33,6 +34,18 @@ function List({ list, onRename, onDelete }) {
           </div>
         </>
       )}
+
+      <ul className="cards">
+        {cards.map((card) => (
+          <Card key={card.id} card={card} onEdit={onEditCard} onDelete={onDeleteCard} />
+        ))}
+      </ul>
+      <TitleForm
+        label="New card title"
+        buttonText="Add card"
+        maxLength={200}
+        onSave={(title) => onAddCard(list.id, title)}
+      />
     </section>
   )
 }
