@@ -152,38 +152,33 @@ function BoardPage({ boardId }) {
     return true
   }
 
-  async function saveCard(id, { label_ids: labelIds, ...values }) {
+  async function saveCard(id, changes, addedLabels, removedLabels) {
     setError('')
-    const { data, error } = await supabase
-      .from('cards')
-      .update(values)
-      .eq('id', id)
-      .select(CARD_FIELDS)
-      .single()
-    if (error) {
-      setError(`Could not save the card: ${describeError(error)}`)
-      return false
+    if (Object.keys(changes).length > 0) {
+      const { error } = await supabase
+        .from('cards')
+        .update(changes)
+        .eq('id', id)
+        .select('id')
+        .single()
+      if (error) {
+        setError(`Could not save the card: ${describeError(error)}`)
+        return false
+      }
     }
-    const showCard = (saved) =>
-      setCards((current) => current.map((card) => (card.id === id ? saved : card)))
-    const saved = toCard(data)
-    showCard(saved)
 
-    // Only add and remove the labels that changed.
-    const added = labelIds.filter((labelId) => !saved.label_ids.includes(labelId))
-    const removed = saved.label_ids.filter((labelId) => !labelIds.includes(labelId))
     const requests = []
-    if (added.length > 0) {
+    if (addedLabels.length > 0) {
       requests.push(
         supabase.from('card_labels').upsert(
-          added.map((labelId) => ({ card_id: id, label_id: labelId })),
+          addedLabels.map((labelId) => ({ card_id: id, label_id: labelId })),
           { onConflict: 'card_id,label_id', ignoreDuplicates: true },
         ),
       )
     }
-    if (removed.length > 0) {
+    if (removedLabels.length > 0) {
       requests.push(
-        supabase.from('card_labels').delete().eq('card_id', id).in('label_id', removed),
+        supabase.from('card_labels').delete().eq('card_id', id).in('label_id', removedLabels),
       )
     }
     const results = await Promise.all(requests)
@@ -192,7 +187,14 @@ function BoardPage({ boardId }) {
       setError(`Could not save the labels: ${describeError(labelError)}`)
       return false
     }
-    showCard({ ...saved, label_ids: labelIds })
+
+    // Load the card again, so it also shows changes made by other people.
+    const { data, error } = await supabase.from('cards').select(CARD_FIELDS).eq('id', id).single()
+    if (error) {
+      setError(`Saved, but could not reload the card: ${describeError(error)}`)
+      return false
+    }
+    setCards((current) => current.map((card) => (card.id === id ? toCard(data) : card)))
     return true
   }
 

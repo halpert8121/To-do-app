@@ -14,6 +14,7 @@ function CardWindow({
   onChangeChecklist,
 }) {
   const dialog = useRef(null)
+  const [original] = useState(card) // the card as it was when this window opened
   const [title, setTitle] = useState(card.title)
   const [description, setDescription] = useState(card.description)
   const [dueDate, setDueDate] = useState(card.due_date ?? '')
@@ -21,20 +22,22 @@ function CardWindow({
   const [busy, setBusy] = useState(false)
 
   // Leave out any label that was deleted while this window was open.
-  const labelIds = pickedIds.filter((id) => labels.some((label) => label.id === id))
-  const labelsChanged =
-    labelIds.length !== card.label_ids.length ||
-    labelIds.some((id) => !card.label_ids.includes(id))
+  const labelExists = (id) => labels.some((label) => label.id === id)
+  const labelIds = pickedIds.filter(labelExists)
+  const addedLabels = labelIds.filter((id) => !original.label_ids.includes(id))
+  const removedLabels = original.label_ids.filter((id) => labelExists(id) && !labelIds.includes(id))
+
+  // Only what was changed here gets saved, so it can't undo someone else's work.
+  const changes = {}
+  if (title.trim() !== original.title) changes.title = title.trim()
+  if (description !== original.description) changes.description = description
+  if (dueDate !== (original.due_date ?? '')) changes.due_date = dueDate || null
+  const hasChanges =
+    Object.keys(changes).length > 0 || addedLabels.length > 0 || removedLabels.length > 0
 
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal()
   }, [])
-
-  const hasChanges =
-    title !== card.title ||
-    description !== card.description ||
-    dueDate !== (card.due_date ?? '') ||
-    labelsChanged
 
   function handleClose() {
     if (hasChanges && !window.confirm('Close without saving your changes?')) return
@@ -44,13 +47,12 @@ function CardWindow({
   async function handleSubmit(event) {
     event.preventDefault()
     if (!title.trim()) return
+    if (!hasChanges) {
+      onClose()
+      return
+    }
     setBusy(true)
-    const saved = await onSave(card.id, {
-      title: title.trim(),
-      description,
-      due_date: dueDate || null,
-      label_ids: labelIds,
-    })
+    const saved = await onSave(card.id, changes, addedLabels, removedLabels)
     setBusy(false)
     if (saved) onClose()
   }

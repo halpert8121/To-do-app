@@ -6,6 +6,8 @@ A Trello-style to-do app. Each user has private boards, with lists and cards ins
 
 ## Progress
 
+### Level 1: Personal boards (done)
+
 - [x] 1. Starter app
 - [x] 2. Database connection
 - [x] 3. Sign up, log in and log out
@@ -18,6 +20,19 @@ A Trello-style to-do app. Each user has private boards, with lists and cards ins
 - [x] 10. Checklist
 - [x] 11. Password reset and phone layout
 - [x] 12. Put the app online
+
+### Level 2: Teamwork
+
+- [x] 1. Safety fixes and automatic permission tests
+- [ ] 2. Board roles: owner, editor and viewer
+- [ ] 3. Invites inside the app
+- [ ] 4. Managing members
+- [ ] 5. Live board updates
+- [ ] 6. Assigning cards
+- [ ] 7. Comments
+- [ ] 8. Live notifications
+- [ ] 9. Final permission check and phone layout
+- [ ] 10. New look
 
 ## Built with
 
@@ -35,3 +50,5 @@ You need [Node.js](https://nodejs.org) and a free Supabase project.
 2. Copy `.env.example` to `.env.local` and fill in your project URL and publishable key.
 3. Run `npm install`, then `npm run dev`.
 4. Open http://localhost:5173.
+
+Run `npm test` to check the permission rules on a temporary database.
