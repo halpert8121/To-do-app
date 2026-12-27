@@ -152,3 +152,21 @@
   padding: 4px 12px;
   font-size: 14px;
 }
+
+.card,
+.list-handle {
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
+.overlay {
+  height: 100%;
+  box-sizing: border-box;
+  cursor: grabbing;
+  box-shadow: 0 8px 16px rgb(9 30 66 / 30%);
+}

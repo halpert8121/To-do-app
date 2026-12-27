@@ -10,7 +10,7 @@ A Trello-style to-do app. Each user has private boards, with lists and cards ins
 - [x] 4. Boards: create, open, rename and delete, private to each user
 - [x] 5. Lists: add, rename and delete
 - [x] 6. Cards: add, edit and delete
-- [ ] 7. Drag and drop, with the order saved
+- [x] 7. Drag and drop, with the order saved
 - [ ] 8. Card description and due date
 - [ ] 9. Labels
 - [ ] 10. Checklist
