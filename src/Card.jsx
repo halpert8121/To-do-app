@@ -2,7 +2,8 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import DueDate from './DueDate'
 
-function Card({ card, onOpen }) {
+function Card({ card, labels, onOpen }) {
+  const cardLabels = labels.filter((label) => card.label_ids.includes(label.id))
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({
       id: card.id,
@@ -22,10 +23,17 @@ function Card({ card, onOpen }) {
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...attributes}
       {...listeners}
+      onClick={() => onOpen(card.id)}
     >
-      <button type="button" className="card-title" onClick={() => onOpen(card.id)}>
-        {card.title}
-      </button>
+      {cardLabels.length > 0 && (
+        <div className="badges card-labels">
+          {cardLabels.map((label) => (
+            <span key={label.id} className={`badge label-${label.color}`}>{label.name}</span>
+          ))}
+        </div>
+      )}
+      {/* A button so the card can also be opened with the keyboard. */}
+      <button type="button" className="card-title">{card.title}</button>
       {(card.due_date || card.description) && (
         <div className="badges">
           {card.due_date && <DueDate date={card.due_date} />}

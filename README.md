@@ -12,7 +12,7 @@ A Trello-style to-do app. Each user has private boards, with lists and cards ins
 - [x] 6. Cards: add, edit and delete
 - [x] 7. Drag and drop, with the order saved
 - [x] 8. Card description and due date
-- [ ] 9. Labels
+- [x] 9. Labels
 - [ ] 10. Checklist
 - [ ] 11. Password reset and phone layout
 - [ ] 12. Put the app online

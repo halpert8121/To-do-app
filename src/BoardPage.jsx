@@ -25,12 +25,19 @@ import {
 } from './dragHelpers'
 import { supabase } from './supabase'
 
-const CARD_FIELDS = 'id, list_id, title, position, description, due_date'
+const CARD_FIELDS =
+  'id, list_id, title, position, description, due_date, card_labels (label_id)'
+
+// Turns a card from the database into the shape the screens use.
+function toCard({ card_labels, ...card }) {
+  return { ...card, label_ids: card_labels.map((row) => row.label_id) }
+}
 
 function BoardPage({ boardId }) {
   const [board, setBoard] = useState(null)
   const [lists, setLists] = useState([])
   const [cards, setCards] = useState([]) // every card on this board, in order
+  const [labels, setLabels] = useState([]) // every label this board has
   const [openCardId, setOpenCardId] = useState(null) // the card shown in the card window
   const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null) // { type, title } while something is dragged
@@ -46,7 +53,7 @@ function BoardPage({ boardId }) {
 
   useEffect(() => {
     async function loadBoard() {
-      const [boardResult, listsResult] = await Promise.all([
+      const [boardResult, listsResult, labelsResult] = await Promise.all([
         supabase.from('boards').select('id, title').eq('id', boardId).maybeSingle(),
         supabase
           .from('lists')
@@ -56,15 +63,21 @@ function BoardPage({ boardId }) {
           .order('created_at')
           .order('position', { referencedTable: 'cards' })
           .order('created_at', { referencedTable: 'cards' }),
+        supabase
+          .from('labels')
+          .select('id, name, color')
+          .eq('board_id', boardId)
+          .order('created_at'),
       ])
-      const error = boardResult.error ?? listsResult.error
+      const error = boardResult.error ?? listsResult.error ?? labelsResult.error
       if (error) {
         setError(`Could not open the board: ${error.message}`)
       } else if (!boardResult.data) {
         setError('Board not found.')
       } else {
         setLists(listsResult.data.map(({ id, title, position }) => ({ id, title, position })))
-        setCards(listsResult.data.flatMap((list) => list.cards))
+        setCards(listsResult.data.flatMap((list) => list.cards.map(toCard)))
+        setLabels(labelsResult.data)
         setBoard(boardResult.data)
       }
     }
@@ -129,11 +142,11 @@ function BoardPage({ boardId }) {
       setError(`Could not add the card: ${error.message}`)
       return false
     }
-    setCards((current) => [...current, data])
+    setCards((current) => [...current, toCard(data)])
     return true
   }
 
-  async function editCard(id, values) {
+  async function saveCard(id, { label_ids: labelIds, ...values }) {
     setError('')
     const { data, error } = await supabase
       .from('cards')
@@ -145,8 +158,68 @@ function BoardPage({ boardId }) {
       setError(`Could not save the card: ${error.message}`)
       return false
     }
-    setCards((current) => current.map((card) => (card.id === id ? data : card)))
+    const showCard = (saved) =>
+      setCards((current) => current.map((card) => (card.id === id ? saved : card)))
+    const saved = toCard(data)
+    showCard(saved)
+
+    // Only add and remove the labels that changed.
+    const added = labelIds.filter((labelId) => !saved.label_ids.includes(labelId))
+    const removed = saved.label_ids.filter((labelId) => !labelIds.includes(labelId))
+    const requests = []
+    if (added.length > 0) {
+      requests.push(
+        supabase.from('card_labels').upsert(
+          added.map((labelId) => ({ card_id: id, label_id: labelId })),
+          { onConflict: 'card_id,label_id', ignoreDuplicates: true },
+        ),
+      )
+    }
+    if (removed.length > 0) {
+      requests.push(
+        supabase.from('card_labels').delete().eq('card_id', id).in('label_id', removed),
+      )
+    }
+    const results = await Promise.all(requests)
+    const labelError = results.find((result) => result.error)?.error
+    if (labelError) {
+      setError(`Could not save the labels: ${labelError.message}`)
+      return false
+    }
+    showCard({ ...saved, label_ids: labelIds })
     return true
+  }
+
+  async function createLabel(name, color) {
+    setError('')
+    const { data, error } = await supabase
+      .from('labels')
+      .insert({ board_id: boardId, name, color })
+      .select('id, name, color')
+      .single()
+    if (error) {
+      setError(`Could not add the label: ${error.message}`)
+      return null
+    }
+    setLabels((current) => [...current, data])
+    return data
+  }
+
+  async function deleteLabel(label) {
+    if (!window.confirm(`Delete the label "${label.name}" from every card on this board?`)) return
+    setError('')
+    const { error } = await supabase.from('labels').delete().eq('id', label.id)
+    if (error) {
+      setError(`Could not delete the label: ${error.message}`)
+      return
+    }
+    setLabels((current) => current.filter((item) => item.id !== label.id))
+    setCards((current) =>
+      current.map((card) => ({
+        ...card,
+        label_ids: card.label_ids.filter((id) => id !== label.id),
+      })),
+    )
   }
 
   async function deleteCard(card) {
@@ -282,6 +355,7 @@ function BoardPage({ boardId }) {
                     key={list.id}
                     list={list}
                     cards={cards.filter((card) => card.list_id === list.id)}
+                    labels={labels}
                     onRename={renameList}
                     onDelete={deleteList}
                     onAddCard={addCard}
@@ -311,10 +385,13 @@ function BoardPage({ boardId }) {
             <CardWindow
               key={shownCard.id}
               card={shownCard}
+              labels={labels}
               error={error}
-              onSave={editCard}
+              onSave={saveCard}
               onDelete={deleteCard}
               onClose={closeCard}
+              onCreateLabel={createLabel}
+              onDeleteLabel={deleteLabel}
             />
           )}
         </>

@@ -1,18 +1,38 @@
 import { useEffect, useRef, useState } from 'react'
+import LabelPicker from './LabelPicker'
 
-function CardWindow({ card, error, onSave, onDelete, onClose }) {
+function CardWindow({
+  card,
+  labels,
+  error,
+  onSave,
+  onDelete,
+  onClose,
+  onCreateLabel,
+  onDeleteLabel,
+}) {
   const dialog = useRef(null)
   const [title, setTitle] = useState(card.title)
   const [description, setDescription] = useState(card.description)
   const [dueDate, setDueDate] = useState(card.due_date ?? '')
+  const [pickedIds, setPickedIds] = useState(card.label_ids)
   const [busy, setBusy] = useState(false)
+
+  // Leave out any label that was deleted while this window was open.
+  const labelIds = pickedIds.filter((id) => labels.some((label) => label.id === id))
+  const labelsChanged =
+    labelIds.length !== card.label_ids.length ||
+    labelIds.some((id) => !card.label_ids.includes(id))
 
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal()
   }, [])
 
   const hasChanges =
-    title !== card.title || description !== card.description || dueDate !== (card.due_date ?? '')
+    title !== card.title ||
+    description !== card.description ||
+    dueDate !== (card.due_date ?? '') ||
+    labelsChanged
 
   function handleClose() {
     if (hasChanges && !window.confirm('Close without saving your changes?')) return
@@ -27,6 +47,7 @@ function CardWindow({ card, error, onSave, onDelete, onClose }) {
       title: title.trim(),
       description,
       due_date: dueDate || null,
+      label_ids: labelIds,
     })
     setBusy(false)
     if (saved) onClose()
@@ -84,6 +105,14 @@ function CardWindow({ card, error, onSave, onDelete, onClose }) {
             </button>
           )}
         </div>
+
+        <LabelPicker
+          labels={labels}
+          selectedIds={labelIds}
+          onChange={setPickedIds}
+          onCreate={onCreateLabel}
+          onDelete={onDeleteLabel}
+        />
 
         {error && <p className="error" role="alert">{error}</p>}
 
