@@ -1,21 +1,43 @@
 import { useEffect, useState } from 'react'
-import { checkConnection } from './supabase'
+import AuthForm from './AuthForm'
+import { supabase } from './supabase'
 import './App.css'
 
 function App() {
-  const [status, setStatus] = useState('Connecting...')
+  // undefined = still checking, null = logged out, object = logged in
+  const [session, setSession] = useState(undefined)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    checkConnection()
-      .then(() => setStatus('Connected'))
-      .catch((error) => setStatus(`Not connected: ${error.message}`))
+    // Runs once at startup, then again on every login and logout.
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession)
+    })
+    return () => data.subscription.unsubscribe()
   }, [])
 
+  async function handleLogOut() {
+    setError('')
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
+    if (error) setError(`Could not log out: ${error.message}`)
+  }
+
+  if (session === undefined) return <p className="page">Loading...</p>
+  if (session === null) return <AuthForm />
+
   return (
-    <main className="page">
-      <h1>My to-do app</h1>
-      <p role="status">{status}</p>
-    </main>
+    <>
+      <header className="topbar">
+        <strong>My to-do app</strong>
+        <span className="user-email">{session.user.email}</span>
+        <button type="button" onClick={handleLogOut}>Log out</button>
+      </header>
+      <main className="page">
+        {error && <p className="error" role="alert">{error}</p>}
+        <h1>You are logged in</h1>
+        <p>Your boards will go here.</p>
+      </main>
+    </>
   )
 }
 

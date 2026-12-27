@@ -3,3 +3,51 @@
   margin: 0 auto;
   padding: 32px 16px;
 }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  color: var(--heading);
+  border-bottom: 1px solid var(--border);
+}
+
+.user-email {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auth {
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 64px 16px;
+}
+
+.auth form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth form button {
+  margin-top: 8px;
+}
+
+.error,
+.notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.error {
+  color: #ae2e24;
+  background: #ffeceb;
+}
+
+.notice {
+  color: #216e4e;
+  background: #dcfff1;
+}
