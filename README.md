@@ -1,16 +1,35 @@
-# React + Vite
+# My to-do app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A Trello-style to-do app. Each user has private boards, with lists and cards inside them.
 
-Currently, two official plugins are available:
+## Progress
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- [x] 1. Starter app
+- [x] 2. Database connection
+- [x] 3. Sign up, log in and log out
+- [x] 4. Boards: create, open, rename and delete, private to each user
+- [x] 5. Lists: add, rename and delete
+- [x] 6. Cards: add, edit and delete
+- [ ] 7. Drag and drop, with the order saved
+- [ ] 8. Card description and due date
+- [ ] 9. Labels
+- [ ] 10. Checklist
+- [ ] 11. Password reset and phone layout
+- [ ] 12. Put the app online
 
-## React Compiler
+## Built with
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- [React](https://react.dev) and [Vite](https://vite.dev) for the screens
+- [Supabase](https://supabase.com) for login and the database
 
-## Expanding the Oxlint configuration
+Privacy is enforced by the database: Row Level Security rules let each user read and change only
+their own data. The rules are in the [`supabase`](supabase) folder.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) and a free Supabase project.
+
+1. In the Supabase SQL Editor, run the files in the `supabase` folder in number order.
+2. Copy `.env.example` to `.env.local` and fill in your project URL and publishable key.
+3. Run `npm install`, then `npm run dev`.
+4. Open http://localhost:5173.
