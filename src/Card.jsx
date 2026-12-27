@@ -1,27 +1,18 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useState } from 'react'
-import TitleForm from './TitleForm'
+import DueDate from './DueDate'
 
-function Card({ card, onEdit, onDelete }) {
-  const [editing, setEditing] = useState(false)
+function Card({ card, onOpen }) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({
       id: card.id,
       data: { type: 'card', listId: card.list_id, title: card.title },
       attributes: { role: 'group', roleDescription: 'draggable card' },
-      disabled: { draggable: editing },
     })
 
   function setRefs(node) {
     setNodeRef(node)
     setActivatorNodeRef(node)
-  }
-
-  async function handleEdit(title) {
-    const saved = await onEdit(card.id, title)
-    if (saved) setEditing(false)
-    return saved
   }
 
   return (
@@ -32,27 +23,14 @@ function Card({ card, onEdit, onDelete }) {
       {...attributes}
       {...listeners}
     >
-      {editing ? (
-        <TitleForm
-          label="Card title"
-          buttonText="Save"
-          initialTitle={card.title}
-          maxLength={200}
-          onSave={handleEdit}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <>
-          <p>{card.title}</p>
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => setEditing(true)}>
-              Edit
-            </button>
-            <button type="button" className="secondary" onClick={() => onDelete(card)}>
-              Delete
-            </button>
-          </div>
-        </>
+      <button type="button" className="card-title" onClick={() => onOpen(card.id)}>
+        {card.title}
+      </button>
+      {(card.due_date || card.description) && (
+        <div className="badges">
+          {card.due_date && <DueDate date={card.due_date} />}
+          {card.description && <span className="badge">Has description</span>}
+        </div>
       )}
     </li>
   )

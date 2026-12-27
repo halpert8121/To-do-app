@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Card from './Card'
 import TitleForm from './TitleForm'
 
-function List({ list, cards, onRename, onDelete, onAddCard, onEditCard, onDeleteCard }) {
+function List({ list, cards, onRename, onDelete, onAddCard, onOpenCard }) {
   const [renaming, setRenaming] = useState(false)
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({
@@ -55,7 +55,7 @@ function List({ list, cards, onRename, onDelete, onAddCard, onEditCard, onDelete
       <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy}>
         <ul className="cards">
           {cards.map((card) => (
-            <Card key={card.id} card={card} onEdit={onEditCard} onDelete={onDeleteCard} />
+            <Card key={card.id} card={card} onOpen={onOpenCard} />
           ))}
         </ul>
       </SortableContext>

@@ -138,9 +138,80 @@
 }
 
 .card p {
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--heading);
   overflow-wrap: anywhere;
+}
+
+/* Looks like plain text, but works as a button that opens the card. */
+.card .card-title {
+  width: 100%;
+  padding: 0;
+  font-size: 16px;
+  text-align: left;
+  color: var(--heading);
+  background: none;
+  overflow-wrap: anywhere;
+}
+
+.card .card-title:hover {
+  text-decoration: underline;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.badge {
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--heading);
+  background: #dcdfe4;
+  border-radius: 4px;
+}
+
+.due-today {
+  background: #f8e6a0;
+}
+
+.overdue {
+  color: #ae2e24;
+  background: #ffd5d2;
+}
+
+.card-window {
+  width: min(560px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 24px;
+  color: var(--text);
+  background: var(--background);
+  border: none;
+  border-radius: 12px;
+}
+
+.card-window::backdrop {
+  background: rgb(9 30 66 / 50%);
+}
+
+.card-window form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-window textarea {
+  resize: vertical;
+}
+
+.window-buttons {
+  margin-top: 16px;
+}
+
+.window-buttons .danger {
+  margin-left: auto;
 }
 
 .actions {

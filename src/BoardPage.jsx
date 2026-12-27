@@ -14,6 +14,7 @@ import {
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
 import { useEffect, useRef, useState } from 'react'
+import CardWindow from './CardWindow'
 import List from './List'
 import TitleForm from './TitleForm'
 import {
@@ -24,10 +25,13 @@ import {
 } from './dragHelpers'
 import { supabase } from './supabase'
 
+const CARD_FIELDS = 'id, list_id, title, position, description, due_date'
+
 function BoardPage({ boardId }) {
   const [board, setBoard] = useState(null)
   const [lists, setLists] = useState([])
   const [cards, setCards] = useState([]) // every card on this board, in order
+  const [openCardId, setOpenCardId] = useState(null) // the card shown in the card window
   const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null) // { type, title } while something is dragged
   const beforeDrag = useRef(null) // lists and cards to go back to if a drag fails
@@ -46,7 +50,7 @@ function BoardPage({ boardId }) {
         supabase.from('boards').select('id, title').eq('id', boardId).maybeSingle(),
         supabase
           .from('lists')
-          .select('id, title, position, cards (id, list_id, title, position)')
+          .select(`id, title, position, cards (${CARD_FIELDS})`)
           .eq('board_id', boardId)
           .order('position')
           .order('created_at')
@@ -119,7 +123,7 @@ function BoardPage({ boardId }) {
     const { data, error } = await supabase
       .from('cards')
       .insert({ list_id: listId, title, position })
-      .select('id, list_id, title, position')
+      .select(CARD_FIELDS)
       .single()
     if (error) {
       setError(`Could not add the card: ${error.message}`)
@@ -129,13 +133,13 @@ function BoardPage({ boardId }) {
     return true
   }
 
-  async function editCard(id, title) {
+  async function editCard(id, values) {
     setError('')
     const { data, error } = await supabase
       .from('cards')
-      .update({ title })
+      .update(values)
       .eq('id', id)
-      .select('id, list_id, title, position')
+      .select(CARD_FIELDS)
       .single()
     if (error) {
       setError(`Could not save the card: ${error.message}`)
@@ -154,6 +158,16 @@ function BoardPage({ boardId }) {
       return
     }
     setCards((current) => current.filter((item) => item.id !== card.id))
+  }
+
+  function openCard(id) {
+    setError('')
+    setOpenCardId(id)
+  }
+
+  function closeCard() {
+    setError('')
+    setOpenCardId(null)
   }
 
   function handleDragStart({ active }) {
@@ -239,6 +253,8 @@ function BoardPage({ boardId }) {
     }
   }
 
+  const shownCard = cards.find((card) => card.id === openCardId)
+
   return (
     <main className="board-page">
       <a href="#">Back to your boards</a>
@@ -269,8 +285,7 @@ function BoardPage({ boardId }) {
                     onRename={renameList}
                     onDelete={deleteList}
                     onAddCard={addCard}
-                    onEditCard={editCard}
-                    onDeleteCard={deleteCard}
+                    onOpenCard={openCard}
                   />
                 ))}
               </SortableContext>
@@ -292,6 +307,16 @@ function BoardPage({ boardId }) {
               )}
             </DragOverlay>
           </DndContext>
+          {shownCard && (
+            <CardWindow
+              key={shownCard.id}
+              card={shownCard}
+              error={error}
+              onSave={editCard}
+              onDelete={deleteCard}
+              onClose={closeCard}
+            />
+          )}
         </>
       )}
     </main>
