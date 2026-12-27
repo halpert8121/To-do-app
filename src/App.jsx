@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import AuthForm from './AuthForm'
 import BoardPage from './BoardPage'
 import Boards from './Boards'
+import NewPassword from './NewPassword'
+import { describeError } from './errors'
 import { supabase } from './supabase'
 import './App.css'
 
@@ -13,13 +15,17 @@ function getOpenBoardId() {
 function App() {
   // undefined = still checking, null = logged out, object = logged in
   const [session, setSession] = useState(undefined)
+  const [resettingPassword, setResettingPassword] = useState(false)
   const [boardId, setBoardId] = useState(getOpenBoardId)
   const [error, setError] = useState('')
 
   useEffect(() => {
     // Runs once at startup, then again on every login and logout.
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession)
+      // The link in a password reset email logs you in, then you choose a new password.
+      if (event === 'PASSWORD_RECOVERY') setResettingPassword(true)
+      if (event === 'USER_UPDATED' || event === 'SIGNED_OUT') setResettingPassword(false)
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -33,12 +39,13 @@ function App() {
   async function handleLogOut() {
     setError('')
     const { error } = await supabase.auth.signOut({ scope: 'local' })
-    if (error) setError(`Could not log out: ${error.message}`)
+    if (error) setError(`Could not log out: ${describeError(error)}`)
     else window.location.hash = ''
   }
 
   if (session === undefined) return <p className="page">Loading...</p>
   if (session === null) return <AuthForm />
+  if (resettingPassword) return <NewPassword email={session.user.email} />
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { describeError } from './errors'
 import { supabase } from './supabase'
 
 // Checklist changes are saved straight away, without the card's Save button.
@@ -21,7 +22,7 @@ function Checklist({ cardId, items, onChange }) {
       .single()
     setBusy(false)
     if (error) {
-      setError(`Could not add the item: ${error.message}`)
+      setError(`Could not add the item: ${describeError(error)}`)
       return
     }
     setTitle('')
@@ -43,7 +44,7 @@ function Checklist({ cardId, items, onChange }) {
       .single()
     if (error) {
       show(!done)
-      setError(`Could not save the item: ${error.message}`)
+      setError(`Could not save the item: ${describeError(error)}`)
     }
   }
 
@@ -51,7 +52,7 @@ function Checklist({ cardId, items, onChange }) {
     setError('')
     const { error } = await supabase.from('checklist_items').delete().eq('id', id)
     if (error) {
-      setError(`Could not delete the item: ${error.message}`)
+      setError(`Could not delete the item: ${describeError(error)}`)
       return
     }
     onChange((current) => current.filter((item) => item.id !== id))

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import TitleForm from './TitleForm'
+import { describeError } from './errors'
 import { supabase } from './supabase'
 
 function Boards() {
@@ -14,7 +15,7 @@ function Boards() {
       .select('id, title')
       .order('created_at')
       .then(({ data, error }) => {
-        if (error) setError(`Could not load boards: ${error.message}`)
+        if (error) setError(`Could not load boards: ${describeError(error)}`)
         else setBoards(data)
       })
   }, [])
@@ -27,7 +28,7 @@ function Boards() {
       .select('id, title')
       .single()
     if (error) {
-      setError(`Could not create the board: ${error.message}`)
+      setError(`Could not create the board: ${describeError(error)}`)
       return false
     }
     setBoards((current) => [...(current ?? []), data])
@@ -43,7 +44,7 @@ function Boards() {
       .select('id, title')
       .single()
     if (error) {
-      setError(`Could not rename the board: ${error.message}`)
+      setError(`Could not rename the board: ${describeError(error)}`)
       return false
     }
     setBoards((current) => current.map((board) => (board.id === id ? data : board)))
@@ -56,7 +57,7 @@ function Boards() {
     setError('')
     const { error } = await supabase.from('boards').delete().eq('id', board.id)
     if (error) {
-      setError(`Could not delete the board: ${error.message}`)
+      setError(`Could not delete the board: ${describeError(error)}`)
       return
     }
     setBoards((current) => current.filter((item) => item.id !== board.id))

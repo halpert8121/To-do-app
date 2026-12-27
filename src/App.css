@@ -14,9 +14,16 @@
 }
 
 .user-email {
+  min-width: 0;
   margin-left: auto;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar strong,
+.topbar button {
+  flex-shrink: 0;
 }
 
 .auth {
@@ -333,4 +340,56 @@
 
 .checklist-item .done {
   text-decoration: line-through;
+}
+
+.auth-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .auth {
+    padding-top: 32px;
+  }
+
+  .page {
+    padding: 16px;
+  }
+
+  .topbar {
+    gap: 8px;
+  }
+
+  /* A board's name goes above its buttons. */
+  .boards li {
+    flex-wrap: wrap;
+  }
+
+  .boards a {
+    flex-basis: 100%;
+  }
+
+  /* One list nearly fills the screen, with the next one peeking in. */
+  .list {
+    flex-basis: 82vw;
+  }
+
+  .card-window {
+    padding: 16px;
+  }
+}
+
+/* Bigger buttons and boxes to tap on touch screens. */
+@media (pointer: coarse) {
+  .list button:not(.card-title),
+  .group-row button {
+    min-height: 40px;
+  }
+
+  input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+  }
 }

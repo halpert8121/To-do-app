@@ -14,7 +14,7 @@ A Trello-style to-do app. Each user has private boards, with lists and cards ins
 - [x] 8. Card description and due date
 - [x] 9. Labels
 - [x] 10. Checklist
-- [ ] 11. Password reset and phone layout
+- [x] 11. Password reset and phone layout
 - [ ] 12. Put the app online
 
 ## Built with

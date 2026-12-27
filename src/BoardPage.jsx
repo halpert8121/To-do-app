@@ -23,6 +23,7 @@ import {
   detectCollision,
   getPositionChanges,
 } from './dragHelpers'
+import { describeError } from './errors'
 import { supabase } from './supabase'
 
 const CARD_FIELDS =
@@ -76,7 +77,7 @@ function BoardPage({ boardId }) {
       ])
       const error = boardResult.error ?? listsResult.error ?? labelsResult.error
       if (error) {
-        setError(`Could not open the board: ${error.message}`)
+        setError(`Could not open the board: ${describeError(error)}`)
       } else if (!boardResult.data) {
         setError('Board not found.')
       } else {
@@ -99,7 +100,7 @@ function BoardPage({ boardId }) {
       .select('id, title, position')
       .single()
     if (error) {
-      setError(`Could not add the list: ${error.message}`)
+      setError(`Could not add the list: ${describeError(error)}`)
       return false
     }
     setLists((current) => [...current, data])
@@ -115,7 +116,7 @@ function BoardPage({ boardId }) {
       .select('id, title, position')
       .single()
     if (error) {
-      setError(`Could not rename the list: ${error.message}`)
+      setError(`Could not rename the list: ${describeError(error)}`)
       return false
     }
     setLists((current) => current.map((list) => (list.id === id ? data : list)))
@@ -127,7 +128,7 @@ function BoardPage({ boardId }) {
     setError('')
     const { error } = await supabase.from('lists').delete().eq('id', list.id)
     if (error) {
-      setError(`Could not delete the list: ${error.message}`)
+      setError(`Could not delete the list: ${describeError(error)}`)
       return
     }
     setLists((current) => current.filter((item) => item.id !== list.id))
@@ -144,7 +145,7 @@ function BoardPage({ boardId }) {
       .select(CARD_FIELDS)
       .single()
     if (error) {
-      setError(`Could not add the card: ${error.message}`)
+      setError(`Could not add the card: ${describeError(error)}`)
       return false
     }
     setCards((current) => [...current, toCard(data)])
@@ -160,7 +161,7 @@ function BoardPage({ boardId }) {
       .select(CARD_FIELDS)
       .single()
     if (error) {
-      setError(`Could not save the card: ${error.message}`)
+      setError(`Could not save the card: ${describeError(error)}`)
       return false
     }
     const showCard = (saved) =>
@@ -188,7 +189,7 @@ function BoardPage({ boardId }) {
     const results = await Promise.all(requests)
     const labelError = results.find((result) => result.error)?.error
     if (labelError) {
-      setError(`Could not save the labels: ${labelError.message}`)
+      setError(`Could not save the labels: ${describeError(labelError)}`)
       return false
     }
     showCard({ ...saved, label_ids: labelIds })
@@ -203,7 +204,7 @@ function BoardPage({ boardId }) {
       .select('id, name, color')
       .single()
     if (error) {
-      setError(`Could not add the label: ${error.message}`)
+      setError(`Could not add the label: ${describeError(error)}`)
       return null
     }
     setLabels((current) => [...current, data])
@@ -215,7 +216,7 @@ function BoardPage({ boardId }) {
     setError('')
     const { error } = await supabase.from('labels').delete().eq('id', label.id)
     if (error) {
-      setError(`Could not delete the label: ${error.message}`)
+      setError(`Could not delete the label: ${describeError(error)}`)
       return
     }
     setLabels((current) => current.filter((item) => item.id !== label.id))
@@ -232,7 +233,7 @@ function BoardPage({ boardId }) {
     setError('')
     const { error } = await supabase.from('cards').delete().eq('id', card.id)
     if (error) {
-      setError(`Could not delete the card: ${error.message}`)
+      setError(`Could not delete the card: ${describeError(error)}`)
       return
     }
     setCards((current) => current.filter((item) => item.id !== card.id))
@@ -335,7 +336,7 @@ function BoardPage({ boardId }) {
     const error = results.find((result) => result.error)?.error
     if (error) {
       restoreBeforeDrag()
-      setError(`Could not save the move: ${error.message}`)
+      setError(`Could not save the move: ${describeError(error)}`)
     }
   }
 
