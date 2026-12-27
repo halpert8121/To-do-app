@@ -51,3 +51,8 @@ button.link {
   background: none;
   text-decoration: underline;
 }
+
+button.secondary {
+  color: var(--heading);
+  background: #dcdfe4;
+}
