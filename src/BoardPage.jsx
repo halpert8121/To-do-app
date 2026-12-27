@@ -26,11 +26,16 @@ import {
 import { supabase } from './supabase'
 
 const CARD_FIELDS =
-  'id, list_id, title, position, description, due_date, card_labels (label_id)'
+  'id, list_id, title, position, description, due_date, card_labels (label_id), ' +
+  'checklist_items (id, title, done, position)'
 
 // Turns a card from the database into the shape the screens use.
-function toCard({ card_labels, ...card }) {
-  return { ...card, label_ids: card_labels.map((row) => row.label_id) }
+function toCard({ card_labels, checklist_items, ...card }) {
+  return {
+    ...card,
+    label_ids: card_labels.map((row) => row.label_id),
+    checklist: checklist_items.toSorted((a, b) => a.position - b.position),
+  }
 }
 
 function BoardPage({ boardId }) {
@@ -233,6 +238,14 @@ function BoardPage({ boardId }) {
     setCards((current) => current.filter((item) => item.id !== card.id))
   }
 
+  function changeChecklist(cardId, update) {
+    setCards((current) =>
+      current.map((card) =>
+        card.id === cardId ? { ...card, checklist: update(card.checklist) } : card,
+      ),
+    )
+  }
+
   function openCard(id) {
     setError('')
     setOpenCardId(id)
@@ -392,6 +405,7 @@ function BoardPage({ boardId }) {
               onClose={closeCard}
               onCreateLabel={createLabel}
               onDeleteLabel={deleteLabel}
+              onChangeChecklist={changeChecklist}
             />
           )}
         </>

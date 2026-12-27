@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Checklist from './Checklist'
 import LabelPicker from './LabelPicker'
 
 function CardWindow({
@@ -10,6 +11,7 @@ function CardWindow({
   onClose,
   onCreateLabel,
   onDeleteLabel,
+  onChangeChecklist,
 }) {
   const dialog = useRef(null)
   const [title, setTitle] = useState(card.title)
@@ -112,6 +114,12 @@ function CardWindow({
           onChange={setPickedIds}
           onCreate={onCreateLabel}
           onDelete={onDeleteLabel}
+        />
+
+        <Checklist
+          cardId={card.id}
+          items={card.checklist}
+          onChange={(update) => onChangeChecklist(card.id, update)}
         />
 
         {error && <p className="error" role="alert">{error}</p>}

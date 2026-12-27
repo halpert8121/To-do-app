@@ -33,11 +33,11 @@ function LabelPicker({ labels, selectedIds, onChange, onCreate, onDelete }) {
   }
 
   return (
-    <fieldset className="label-picker">
+    <fieldset className="group">
       <legend>Labels</legend>
       {labels.length === 0 && <p>This board has no labels yet. Create one below.</p>}
       {labels.map((label) => (
-        <div key={label.id} className="label-row">
+        <div key={label.id} className="group-row label-row">
           <label>
             <input
               type="checkbox"
@@ -56,7 +56,7 @@ function LabelPicker({ labels, selectedIds, onChange, onCreate, onDelete }) {
           </button>
         </div>
       ))}
-      <div className="new-label">
+      <div className="group-add new-label">
         <input
           aria-label="New label name"
           placeholder="New label name"

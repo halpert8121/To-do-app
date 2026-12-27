@@ -16,6 +16,9 @@ function Card({ card, labels, onOpen }) {
     setActivatorNodeRef(node)
   }
 
+  const doneCount = card.checklist.filter((item) => item.done).length
+  const allDone = doneCount === card.checklist.length
+
   return (
     <li
       ref={setRefs}
@@ -34,9 +37,14 @@ function Card({ card, labels, onOpen }) {
       )}
       {/* A button so the card can also be opened with the keyboard. */}
       <button type="button" className="card-title">{card.title}</button>
-      {(card.due_date || card.description) && (
+      {(card.due_date || card.description || card.checklist.length > 0) && (
         <div className="badges">
           {card.due_date && <DueDate date={card.due_date} />}
+          {card.checklist.length > 0 && (
+            <span className={allDone ? 'badge label-green' : 'badge'}>
+              Checklist {doneCount}/{card.checklist.length}
+            </span>
+          )}
           {card.description && <span className="badge">Has description</span>}
         </div>
       )}
