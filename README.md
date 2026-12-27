@@ -24,7 +24,7 @@ A Trello-style to-do app. Each user has private boards, with lists and cards ins
 ### Level 2: Teamwork
 
 - [x] 1. Safety fixes and automatic permission tests
-- [ ] 2. Board roles: owner, editor and viewer
+- [x] 2. Board roles: owner, editor and viewer
 - [ ] 3. Invites inside the app
 - [ ] 4. Managing members
 - [ ] 5. Live board updates

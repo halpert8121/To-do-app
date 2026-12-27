@@ -57,9 +57,9 @@ function App() {
       {error && <p className="error" role="alert">{error}</p>}
       {/* The key gives each user and board a fresh screen with nothing left over. */}
       {boardId ? (
-        <BoardPage key={`${session.user.id}-${boardId}`} boardId={boardId} />
+        <BoardPage key={`${session.user.id}-${boardId}`} boardId={boardId} userId={session.user.id} />
       ) : (
-        <Boards key={session.user.id} />
+        <Boards key={session.user.id} userId={session.user.id} />
       )}
     </>
   )

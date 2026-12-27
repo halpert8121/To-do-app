@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 
 // Checklist changes are saved straight away, without the card's Save button.
 // onChange receives a function that turns the old items into the new ones.
-function Checklist({ cardId, items, onChange }) {
+function Checklist({ cardId, items, canEdit, onChange }) {
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -69,6 +69,7 @@ function Checklist({ cardId, items, onChange }) {
   return (
     <fieldset className="group">
       <legend>Checklist</legend>
+      {!canEdit && items.length === 0 && 'None'}
       {items.length > 0 && (
         <div className="checklist-progress">
           <progress aria-label="Checklist progress" value={doneCount} max={items.length} />
@@ -81,32 +82,39 @@ function Checklist({ cardId, items, onChange }) {
             <input
               type="checkbox"
               checked={item.done}
+              disabled={!canEdit}
               onChange={(event) => setDone(item.id, event.target.checked)}
             />
             <span className={item.done ? 'done' : ''}>{item.title}</span>
           </label>
-          <button
-            type="button"
-            className="secondary"
-            aria-label={`Delete item ${item.title}`}
-            onClick={() => deleteItem(item.id)}
-          >
-            Delete
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              className="secondary"
+              aria-label={`Delete item ${item.title}`}
+              onClick={() => deleteItem(item.id)}
+            >
+              Delete
+            </button>
+          )}
         </div>
       ))}
-      <div className="group-add">
-        <input
-          aria-label="New checklist item"
-          placeholder="New checklist item"
-          maxLength={200}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-        <button type="button" onClick={addItem} disabled={busy}>Add item</button>
-      </div>
-      <small>Checklist changes are saved right away.</small>
+      {canEdit && (
+        <>
+          <div className="group-add">
+            <input
+              aria-label="New checklist item"
+              placeholder="New checklist item"
+              maxLength={200}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              onKeyDown={handleKeyDown}
+            />
+            <button type="button" onClick={addItem} disabled={busy}>Add item</button>
+          </div>
+          <small>Checklist changes are saved right away.</small>
+        </>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
     </fieldset>
   )

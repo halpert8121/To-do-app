@@ -24,6 +24,7 @@ import {
   getPositionChanges,
 } from './dragHelpers'
 import { describeError } from './errors'
+import { canEditCards, getRole } from './roles'
 import { supabase } from './supabase'
 
 const CARD_FIELDS =
@@ -39,7 +40,7 @@ function toCard({ card_labels, checklist_items, ...card }) {
   }
 }
 
-function BoardPage({ boardId }) {
+function BoardPage({ boardId, userId }) {
   const [board, setBoard] = useState(null)
   const [lists, setLists] = useState([])
   const [cards, setCards] = useState([]) // every card on this board, in order
@@ -60,7 +61,11 @@ function BoardPage({ boardId }) {
   useEffect(() => {
     async function loadBoard() {
       const [boardResult, listsResult, labelsResult] = await Promise.all([
-        supabase.from('boards').select('id, title').eq('id', boardId).maybeSingle(),
+        supabase
+          .from('boards')
+          .select('id, title, user_id, board_members (user_id, role)')
+          .eq('id', boardId)
+          .maybeSingle(),
         supabase
           .from('lists')
           .select(`id, title, position, cards (${CARD_FIELDS})`)
@@ -342,6 +347,7 @@ function BoardPage({ boardId }) {
     }
   }
 
+  const canEdit = board !== null && canEditCards(getRole(board, userId))
   const shownCard = cards.find((card) => card.id === openCardId)
 
   return (
@@ -352,6 +358,7 @@ function BoardPage({ boardId }) {
       {board && (
         <>
           <h1>{board.title}</h1>
+          {!canEdit && <p className="view-only">You can look at this board, but not change it.</p>}
           <DndContext
             sensors={sensors}
             collisionDetection={detectCollision}
@@ -372,6 +379,7 @@ function BoardPage({ boardId }) {
                     list={list}
                     cards={cards.filter((card) => card.list_id === list.id)}
                     labels={labels}
+                    canEdit={canEdit}
                     onRename={renameList}
                     onDelete={deleteList}
                     onAddCard={addCard}
@@ -379,9 +387,11 @@ function BoardPage({ boardId }) {
                   />
                 ))}
               </SortableContext>
-              <div className="list">
-                <TitleForm label="New list name" buttonText="Add list" onSave={addList} />
-              </div>
+              {canEdit && (
+                <div className="list">
+                  <TitleForm label="New list name" buttonText="Add list" onSave={addList} />
+                </div>
+              )}
             </div>
             {/* The copy that follows the pointer. */}
             <DragOverlay>
@@ -402,6 +412,7 @@ function BoardPage({ boardId }) {
               key={shownCard.id}
               card={shownCard}
               labels={labels}
+              canEdit={canEdit}
               error={error}
               onSave={saveCard}
               onDelete={deleteCard}

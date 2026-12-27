@@ -393,3 +393,7 @@
     height: 22px;
   }
 }
+
+.view-only {
+  margin-top: 0;
+}

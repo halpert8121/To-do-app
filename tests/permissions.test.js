@@ -1,33 +1,9 @@
 import assert from 'node:assert/strict'
 import { before, test } from 'node:test'
-import { addUser, createDatabase, queryAs, runFiles, sqlFiles } from './database.js'
+import { addBoard, addUser, createDatabase, queryAs, runFiles, sqlFiles } from './database.js'
 
 const TABLES = ['boards', 'lists', 'cards', 'labels', 'card_labels', 'checklist_items']
 const DENIED = /row-level security|permission denied/
-
-// Makes a board with one of everything on it, the way the app does.
-async function addBoard(db, userId) {
-  const insert = async (sql, params) => (await queryAs(db, userId, sql, params))[0].id
-  const board = await insert("insert into boards (title) values ('Board') returning id")
-  const list = await insert(
-    "insert into lists (board_id, title, position) values ($1, 'List', 1) returning id",
-    [board],
-  )
-  const card = await insert(
-    "insert into cards (list_id, title, position) values ($1, 'Card', 1) returning id",
-    [list],
-  )
-  const label = await insert(
-    "insert into labels (board_id, name, color) values ($1, 'Label', 'red') returning id",
-    [board],
-  )
-  await queryAs(db, userId, 'insert into card_labels (card_id, label_id) values ($1, $2)', [card, label])
-  const item = await insert(
-    "insert into checklist_items (card_id, title, position) values ($1, 'Item', 1) returning id",
-    [card],
-  )
-  return { board, list, card, label, item }
-}
 
 async function countRows(db) {
   const counts = {}
@@ -86,9 +62,12 @@ test("nothing can be added to a stranger's board", async () => {
     ["insert into checklist_items (card_id, title, position) values ($1, 'x', 1)", [theirs.card]],
     ['insert into card_labels (card_id, label_id) values ($1, $2)', [theirs.card, mine.label]],
     ['insert into card_labels (card_id, label_id) values ($1, $2)', [mine.card, theirs.label]],
-    ['update cards set list_id = $1 where id = $2', [theirs.list, mine.card]],
   ]
   for (const [sql, params] of inserts) await assert.rejects(queryAs(db, owner, sql, params), DENIED)
+  await assert.rejects(
+    queryAs(db, owner, 'update cards set list_id = $1 where id = $2', [theirs.list, mine.card]),
+    /within their own board/,
+  )
 })
 
 test('nobody can choose who owns a row', async () => {

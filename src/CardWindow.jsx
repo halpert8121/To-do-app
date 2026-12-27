@@ -5,6 +5,7 @@ import LabelPicker from './LabelPicker'
 function CardWindow({
   card,
   labels,
+  canEdit,
   error,
   onSave,
   onDelete,
@@ -81,6 +82,7 @@ function CardWindow({
           id="card-title"
           maxLength={200}
           required
+          readOnly={!canEdit}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
         />
@@ -90,6 +92,7 @@ function CardWindow({
           id="card-description"
           rows={6}
           maxLength={10000}
+          readOnly={!canEdit}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
@@ -100,10 +103,11 @@ function CardWindow({
             id="card-due-date"
             type="date"
             max="9999-12-31"
+            readOnly={!canEdit}
             value={dueDate}
             onChange={(event) => setDueDate(event.target.value)}
           />
-          {dueDate && (
+          {canEdit && dueDate && (
             <button type="button" className="secondary" onClick={() => setDueDate('')}>
               Remove date
             </button>
@@ -113,6 +117,7 @@ function CardWindow({
         <LabelPicker
           labels={labels}
           selectedIds={labelIds}
+          canEdit={canEdit}
           onChange={setPickedIds}
           onCreate={onCreateLabel}
           onDelete={onDeleteLabel}
@@ -121,19 +126,22 @@ function CardWindow({
         <Checklist
           cardId={card.id}
           items={card.checklist}
+          canEdit={canEdit}
           onChange={(update) => onChangeChecklist(card.id, update)}
         />
 
         {error && <p className="error" role="alert">{error}</p>}
 
         <div className="actions window-buttons">
-          <button type="submit" disabled={busy}>Save</button>
+          {canEdit && <button type="submit" disabled={busy}>Save</button>}
           <button type="button" className="secondary" onClick={handleClose} disabled={busy}>
-            Cancel
+            {canEdit ? 'Cancel' : 'Close'}
           </button>
-          <button type="button" className="danger" onClick={handleDelete} disabled={busy}>
-            Delete card
-          </button>
+          {canEdit && (
+            <button type="button" className="danger" onClick={handleDelete} disabled={busy}>
+              Delete card
+            </button>
+          )}
         </div>
       </form>
     </dialog>

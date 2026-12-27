@@ -4,14 +4,14 @@ import { useState } from 'react'
 import Card from './Card'
 import TitleForm from './TitleForm'
 
-function List({ list, cards, labels, onRename, onDelete, onAddCard, onOpenCard }) {
+function List({ list, cards, labels, canEdit, onRename, onDelete, onAddCard, onOpenCard }) {
   const [renaming, setRenaming] = useState(false)
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({
       id: list.id,
       data: { type: 'list', title: list.title },
       attributes: { role: 'group', roleDescription: 'draggable list' },
-      disabled: { draggable: renaming },
+      disabled: { draggable: renaming || !canEdit },
     })
 
   async function handleRename(title) {
@@ -27,7 +27,8 @@ function List({ list, cards, labels, onRename, onDelete, onAddCard, onOpenCard }
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-label={list.title}
     >
-      {renaming ? (
+      {!canEdit && <h2>{list.title}</h2>}
+      {canEdit && renaming && (
         <TitleForm
           label="List name"
           buttonText="Save"
@@ -35,7 +36,8 @@ function List({ list, cards, labels, onRename, onDelete, onAddCard, onOpenCard }
           onSave={handleRename}
           onCancel={() => setRenaming(false)}
         />
-      ) : (
+      )}
+      {canEdit && !renaming && (
         <>
           {/* A list is dragged by its title. */}
           <div className="list-handle" ref={setActivatorNodeRef} {...attributes} {...listeners}>
@@ -55,16 +57,18 @@ function List({ list, cards, labels, onRename, onDelete, onAddCard, onOpenCard }
       <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy}>
         <ul className="cards">
           {cards.map((card) => (
-            <Card key={card.id} card={card} labels={labels} onOpen={onOpenCard} />
+            <Card key={card.id} card={card} labels={labels} canEdit={canEdit} onOpen={onOpenCard} />
           ))}
         </ul>
       </SortableContext>
-      <TitleForm
-        label="New card title"
-        buttonText="Add card"
-        maxLength={200}
-        onSave={(title) => onAddCard(list.id, title)}
-      />
+      {canEdit && (
+        <TitleForm
+          label="New card title"
+          buttonText="Add card"
+          maxLength={200}
+          onSave={(title) => onAddCard(list.id, title)}
+        />
+      )}
     </section>
   )
 }

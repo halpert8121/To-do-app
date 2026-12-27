@@ -41,3 +41,46 @@ export function queryAs(db, userId, sql, params = []) {
     return (await tx.query(sql, params)).rows
   })
 }
+
+// Tries a query as a user and undoes it. True means it was allowed and reached at least one row.
+export async function canDo(db, userId, sql, params = []) {
+  let rows
+  try {
+    await db.transaction(async (tx) => {
+      const claims = userId ? JSON.stringify({ sub: userId }) : ''
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [claims])
+      await tx.exec(`set local role ${userId ? 'authenticated' : 'anon'}`)
+      rows = (await tx.query(sql, params)).rows
+      await tx.rollback()
+    })
+  } catch (error) {
+    // 42501 is "not allowed". Anything else is a mistake in the test or a broken rule.
+    if (error.code === '42501') return false
+    throw error
+  }
+  return rows.length > 0
+}
+
+// Makes a board with one of everything on it, the way the app does.
+export async function addBoard(db, userId) {
+  const insert = async (sql, params) => (await queryAs(db, userId, sql, params))[0].id
+  const board = await insert("insert into boards (title) values ('Board') returning id")
+  const list = await insert(
+    "insert into lists (board_id, title, position) values ($1, 'List', 1) returning id",
+    [board],
+  )
+  const card = await insert(
+    "insert into cards (list_id, title, position) values ($1, 'Card', 1) returning id",
+    [list],
+  )
+  const label = await insert(
+    "insert into labels (board_id, name, color) values ($1, 'Label', 'red') returning id",
+    [board],
+  )
+  await queryAs(db, userId, 'insert into card_labels (card_id, label_id) values ($1, $2)', [card, label])
+  const item = await insert(
+    "insert into checklist_items (card_id, title, position) values ($1, 'Item', 1) returning id",
+    [card],
+  )
+  return { board, list, card, label, item }
+}

@@ -2,13 +2,14 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import DueDate from './DueDate'
 
-function Card({ card, labels, onOpen }) {
+function Card({ card, labels, canEdit, onOpen }) {
   const cardLabels = labels.filter((label) => card.label_ids.includes(label.id))
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({
       id: card.id,
       data: { type: 'card', listId: card.list_id, title: card.title },
       attributes: { role: 'group', roleDescription: 'draggable card' },
+      disabled: { draggable: !canEdit },
     })
 
   function setRefs(node) {
@@ -24,7 +25,7 @@ function Card({ card, labels, onOpen }) {
       ref={setRefs}
       className={isDragging ? 'card dragging' : 'card'}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      {...attributes}
+      {...(canEdit ? attributes : {})}
       {...listeners}
       onClick={() => onOpen(card.id)}
     >

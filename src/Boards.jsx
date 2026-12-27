@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import TitleForm from './TitleForm'
 import { describeError } from './errors'
+import { getRole } from './roles'
 import { supabase } from './supabase'
 
-function Boards() {
+const BOARD_FIELDS = 'id, title, user_id, board_members (user_id, role)'
+
+function Boards({ userId }) {
   const [boards, setBoards] = useState(null) // null = still loading
   const [renamingId, setRenamingId] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    // The database only returns boards that belong to the logged-in user.
+    // The database only returns boards that the logged-in user is on.
     supabase
       .from('boards')
-      .select('id, title')
+      .select(BOARD_FIELDS)
       .order('created_at')
       .then(({ data, error }) => {
         if (error) setError(`Could not load boards: ${describeError(error)}`)
@@ -25,7 +28,7 @@ function Boards() {
     const { data, error } = await supabase
       .from('boards')
       .insert({ title })
-      .select('id, title')
+      .select(BOARD_FIELDS)
       .single()
     if (error) {
       setError(`Could not create the board: ${describeError(error)}`)
@@ -41,7 +44,7 @@ function Boards() {
       .from('boards')
       .update({ title })
       .eq('id', id)
-      .select('id, title')
+      .select(BOARD_FIELDS)
       .single()
     if (error) {
       setError(`Could not rename the board: ${describeError(error)}`)
@@ -86,12 +89,18 @@ function Boards() {
             ) : (
               <>
                 <a href={`#board=${board.id}`}>{board.title}</a>
-                <button type="button" className="secondary" onClick={() => setRenamingId(board.id)}>
-                  Rename
-                </button>
-                <button type="button" className="secondary" onClick={() => deleteBoard(board)}>
-                  Delete
-                </button>
+                {getRole(board, userId) === 'owner' ? (
+                  <>
+                    <button type="button" className="secondary" onClick={() => setRenamingId(board.id)}>
+                      Rename
+                    </button>
+                    <button type="button" className="secondary" onClick={() => deleteBoard(board)}>
+                      Delete
+                    </button>
+                  </>
+                ) : (
+                  <span className="badge">Shared with you: {getRole(board, userId)}</span>
+                )}
               </>
             )}
           </li>

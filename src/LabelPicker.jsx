@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 const COLORS = ['green', 'yellow', 'orange', 'red', 'purple', 'blue']
 
-function LabelPicker({ labels, selectedIds, onChange, onCreate, onDelete }) {
+function LabelPicker({ labels, selectedIds, canEdit, onChange, onCreate, onDelete }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState(COLORS[0])
   const [busy, setBusy] = useState(false)
@@ -30,6 +30,22 @@ function LabelPicker({ labels, selectedIds, onChange, onCreate, onDelete }) {
       event.preventDefault()
       handleCreate()
     }
+  }
+
+  if (!canEdit) {
+    return (
+      <fieldset className="group">
+        <legend>Labels</legend>
+        <div className="badges">
+          {selectedIds.length === 0 && 'None'}
+          {labels
+            .filter((label) => selectedIds.includes(label.id))
+            .map((label) => (
+              <span key={label.id} className={`badge label-${label.color}`}>{label.name}</span>
+            ))}
+        </div>
+      </fieldset>
+    )
   }
 
   return (
