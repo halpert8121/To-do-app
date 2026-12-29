@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Invites from './Invites'
 import TitleForm from './TitleForm'
 import { describeError } from './errors'
 import { getRole } from './roles'
@@ -10,6 +11,7 @@ function Boards({ userId }) {
   const [boards, setBoards] = useState(null) // null = still loading
   const [renamingId, setRenamingId] = useState(null)
   const [error, setError] = useState('')
+  const [loadCount, setLoadCount] = useState(0) // adding 1 loads the boards again
 
   useEffect(() => {
     // The database only returns boards that the logged-in user is on.
@@ -21,7 +23,7 @@ function Boards({ userId }) {
         if (error) setError(`Could not load boards: ${describeError(error)}`)
         else setBoards(data)
       })
-  }, [])
+  }, [loadCount])
 
   async function createBoard(title) {
     setError('')
@@ -68,6 +70,7 @@ function Boards({ userId }) {
 
   return (
     <main className="page">
+      <Invites onAccepted={() => setLoadCount((count) => count + 1)} />
       <h1>Your boards</h1>
       {error && <p className="error" role="alert">{error}</p>}
       <TitleForm label="New board name" buttonText="Create board" onSave={createBoard} />

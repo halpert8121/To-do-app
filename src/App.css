@@ -397,3 +397,44 @@
 .view-only {
   margin-top: 0;
 }
+
+.board-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.board-header h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.invites {
+  margin-bottom: 24px;
+  padding: 16px;
+  background: #e9f2ff;
+  border-radius: 8px;
+}
+
+.invites h2 {
+  margin: 0;
+}
+
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.invite p {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.person span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -16,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import CardWindow from './CardWindow'
 import List from './List'
+import ShareWindow from './ShareWindow'
 import TitleForm from './TitleForm'
 import {
   announcements,
@@ -46,6 +47,7 @@ function BoardPage({ boardId, userId }) {
   const [cards, setCards] = useState([]) // every card on this board, in order
   const [labels, setLabels] = useState([]) // every label this board has
   const [openCardId, setOpenCardId] = useState(null) // the card shown in the card window
+  const [sharing, setSharing] = useState(false)
   const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null) // { type, title } while something is dragged
   const beforeDrag = useRef(null) // lists and cards to go back to if a drag fails
@@ -347,7 +349,8 @@ function BoardPage({ boardId, userId }) {
     }
   }
 
-  const canEdit = board !== null && canEditCards(getRole(board, userId))
+  const role = board && getRole(board, userId)
+  const canEdit = canEditCards(role)
   const shownCard = cards.find((card) => card.id === openCardId)
 
   return (
@@ -357,7 +360,12 @@ function BoardPage({ boardId, userId }) {
       {!board && !error && <p>Loading...</p>}
       {board && (
         <>
-          <h1>{board.title}</h1>
+          <div className="board-header">
+            <h1>{board.title}</h1>
+            {role === 'owner' && (
+              <button type="button" onClick={() => setSharing(true)}>Share</button>
+            )}
+          </div>
           {!canEdit && <p className="view-only">You can look at this board, but not change it.</p>}
           <DndContext
             sensors={sensors}
@@ -407,6 +415,7 @@ function BoardPage({ boardId, userId }) {
               )}
             </DragOverlay>
           </DndContext>
+          {sharing && <ShareWindow boardId={boardId} onClose={() => setSharing(false)} />}
           {shownCard && (
             <CardWindow
               key={shownCard.id}
