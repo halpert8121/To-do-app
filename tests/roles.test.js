@@ -63,8 +63,8 @@ const ACTIONS = [
   ['delete a checklist item', EDITORS, 'delete from checklist_items where id = $1 returning id', () => [board.item]],
 
   ['add a member directly', NOBODY, "insert into board_members (board_id, user_id, role) values ($1, $2, 'editor') returning role", () => [board.board, users.stranger]],
-  ['change a role directly', NOBODY, "update board_members set role = 'editor' where board_id = $1 returning role", () => [board.board]],
-  ['remove a member directly', NOBODY, 'delete from board_members where board_id = $1 returning role', () => [board.board]],
+  ['change a role', OWNER, "update board_members set role = 'editor' where board_id = $1 returning role", () => [board.board]],
+  ['remove someone else', OWNER, 'delete from board_members where board_id = $1 and user_id <> (select auth.uid()) returning role', () => [board.board]],
 ]
 
 for (const [name, allowed, sql, values] of ACTIONS) {

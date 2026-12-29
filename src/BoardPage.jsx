@@ -16,7 +16,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import CardWindow from './CardWindow'
 import List from './List'
-import ShareWindow from './ShareWindow'
+import PeopleWindow from './PeopleWindow'
 import TitleForm from './TitleForm'
 import {
   announcements,
@@ -47,7 +47,7 @@ function BoardPage({ boardId, userId }) {
   const [cards, setCards] = useState([]) // every card on this board, in order
   const [labels, setLabels] = useState([]) // every label this board has
   const [openCardId, setOpenCardId] = useState(null) // the card shown in the card window
-  const [sharing, setSharing] = useState(false)
+  const [showingPeople, setShowingPeople] = useState(false)
   const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null) // { type, title } while something is dragged
   const beforeDrag = useRef(null) // lists and cards to go back to if a drag fails
@@ -362,9 +362,9 @@ function BoardPage({ boardId, userId }) {
         <>
           <div className="board-header">
             <h1>{board.title}</h1>
-            {role === 'owner' && (
-              <button type="button" onClick={() => setSharing(true)}>Share</button>
-            )}
+            <button type="button" onClick={() => setShowingPeople(true)}>
+              {role === 'owner' ? 'Share' : 'Members'}
+            </button>
           </div>
           {!canEdit && <p className="view-only">You can look at this board, but not change it.</p>}
           <DndContext
@@ -415,7 +415,17 @@ function BoardPage({ boardId, userId }) {
               )}
             </DragOverlay>
           </DndContext>
-          {sharing && <ShareWindow boardId={boardId} onClose={() => setSharing(false)} />}
+          {showingPeople && (
+            <PeopleWindow
+              boardId={boardId}
+              userId={userId}
+              isOwner={role === 'owner'}
+              onClose={() => setShowingPeople(false)}
+              onLeft={() => {
+                window.location.hash = ''
+              }}
+            />
+          )}
           {shownCard && (
             <CardWindow
               key={shownCard.id}
