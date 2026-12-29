@@ -27,7 +27,7 @@ A Trello-style to-do app. Each user has private boards, with lists and cards ins
 - [x] 2. Board roles: owner, editor and viewer
 - [x] 3. Invites inside the app
 - [x] 4. Managing members
-- [ ] 5. Live board updates
+- [x] 5. Live board updates
 - [ ] 6. Assigning cards
 - [ ] 7. Comments
 - [ ] 8. Live notifications

@@ -451,3 +451,22 @@
 .card-window h2 {
   margin-top: 0;
 }
+
+/* Shows whether live updates are connected. */
+.live {
+  font-size: 14px;
+}
+
+.live::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  background: #8590a2;
+  border-radius: 50%;
+}
+
+.live.on::before {
+  background: #22a06b;
+}

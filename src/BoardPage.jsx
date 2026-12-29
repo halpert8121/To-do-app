@@ -13,7 +13,7 @@ import {
   horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import CardWindow from './CardWindow'
 import List from './List'
 import PeopleWindow from './PeopleWindow'
@@ -27,28 +27,15 @@ import {
 import { describeError } from './errors'
 import { canEditCards, getRole } from './roles'
 import { supabase } from './supabase'
-
-const CARD_FIELDS =
-  'id, list_id, title, position, description, due_date, card_labels (label_id), ' +
-  'checklist_items (id, title, done, position)'
-
-// Turns a card from the database into the shape the screens use.
-function toCard({ card_labels, checklist_items, ...card }) {
-  return {
-    ...card,
-    label_ids: card_labels.map((row) => row.label_id),
-    checklist: checklist_items.toSorted((a, b) => a.position - b.position),
-  }
-}
+import { CARD_FIELDS, toCard, useBoardData } from './useBoardData'
 
 function BoardPage({ boardId, userId }) {
-  const [board, setBoard] = useState(null)
-  const [lists, setLists] = useState([])
-  const [cards, setCards] = useState([]) // every card on this board, in order
-  const [labels, setLabels] = useState([]) // every label this board has
+  const {
+    board, lists, setLists, cards, setCards, labels, setLabels, error, setError, isLive, tracked,
+    pauseUpdates, resumeUpdates, reload,
+  } = useBoardData(boardId)
   const [openCardId, setOpenCardId] = useState(null) // the card shown in the card window
   const [showingPeople, setShowingPeople] = useState(false)
-  const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null) // { type, title } while something is dragged
   const beforeDrag = useRef(null) // lists and cards to go back to if a drag fails
 
@@ -59,43 +46,6 @@ function BoardPage({ boardId, userId }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-
-  useEffect(() => {
-    async function loadBoard() {
-      const [boardResult, listsResult, labelsResult] = await Promise.all([
-        supabase
-          .from('boards')
-          .select('id, title, user_id, board_members (user_id, role)')
-          .eq('id', boardId)
-          .maybeSingle(),
-        supabase
-          .from('lists')
-          .select(`id, title, position, cards (${CARD_FIELDS})`)
-          .eq('board_id', boardId)
-          .order('position')
-          .order('created_at')
-          .order('position', { referencedTable: 'cards' })
-          .order('created_at', { referencedTable: 'cards' }),
-        supabase
-          .from('labels')
-          .select('id, name, color')
-          .eq('board_id', boardId)
-          .order('created_at'),
-      ])
-      const error = boardResult.error ?? listsResult.error ?? labelsResult.error
-      if (error) {
-        setError(`Could not open the board: ${describeError(error)}`)
-      } else if (!boardResult.data) {
-        setError('Board not found.')
-      } else {
-        setLists(listsResult.data.map(({ id, title, position }) => ({ id, title, position })))
-        setCards(listsResult.data.flatMap((list) => list.cards.map(toCard)))
-        setLabels(labelsResult.data)
-        setBoard(boardResult.data)
-      }
-    }
-    loadBoard()
-  }, [boardId])
 
   async function addList(title) {
     setError('')
@@ -246,6 +196,7 @@ function BoardPage({ boardId, userId }) {
       return
     }
     setCards((current) => current.filter((item) => item.id !== card.id))
+    closeCard()
   }
 
   function changeChecklist(cardId, update) {
@@ -267,6 +218,7 @@ function BoardPage({ boardId, userId }) {
   }
 
   function handleDragStart({ active }) {
+    pauseUpdates()
     setError('')
     beforeDrag.current = { lists, cards }
     setDragged(active.data.current)
@@ -292,13 +244,15 @@ function BoardPage({ boardId, userId }) {
 
   function handleDragEnd({ active, over }) {
     setDragged(null)
-    if (active.data.current.type === 'list') dropList(active.id, over?.id)
-    else dropCard(active.id, over?.id)
+    if (active.data.current.type === 'list') tracked(dropList)(active.id, over?.id)
+    else tracked(dropCard)(active.id, over?.id)
+    resumeUpdates()
   }
 
   function handleDragCancel() {
     setDragged(null)
     restoreBeforeDrag()
+    resumeUpdates()
   }
 
   function restoreBeforeDrag() {
@@ -345,6 +299,7 @@ function BoardPage({ boardId, userId }) {
     const error = results.find((result) => result.error)?.error
     if (error) {
       restoreBeforeDrag()
+      reload()
       setError(`Could not save the move: ${describeError(error)}`)
     }
   }
@@ -358,6 +313,12 @@ function BoardPage({ boardId, userId }) {
       <a href="#">Back to your boards</a>
       {error && <p className="error" role="alert">{error}</p>}
       {!board && !error && <p>Loading...</p>}
+      {board && openCardId && !shownCard && (
+        <p className="error" role="alert">
+          The card you had open was deleted.{' '}
+          <button type="button" className="secondary" onClick={closeCard}>OK</button>
+        </p>
+      )}
       {board && (
         <>
           <div className="board-header">
@@ -365,6 +326,9 @@ function BoardPage({ boardId, userId }) {
             <button type="button" onClick={() => setShowingPeople(true)}>
               {role === 'owner' ? 'Share' : 'Members'}
             </button>
+            <span className={isLive ? 'live on' : 'live'} role="status">
+              {isLive ? 'Live' : 'Connecting...'}
+            </span>
           </div>
           {!canEdit && <p className="view-only">You can look at this board, but not change it.</p>}
           <DndContext
@@ -388,16 +352,16 @@ function BoardPage({ boardId, userId }) {
                     cards={cards.filter((card) => card.list_id === list.id)}
                     labels={labels}
                     canEdit={canEdit}
-                    onRename={renameList}
-                    onDelete={deleteList}
-                    onAddCard={addCard}
+                    onRename={tracked(renameList)}
+                    onDelete={tracked(deleteList)}
+                    onAddCard={tracked(addCard)}
                     onOpenCard={openCard}
                   />
                 ))}
               </SortableContext>
               {canEdit && (
                 <div className="list">
-                  <TitleForm label="New list name" buttonText="Add list" onSave={addList} />
+                  <TitleForm label="New list name" buttonText="Add list" onSave={tracked(addList)} />
                 </div>
               )}
             </div>
@@ -417,7 +381,7 @@ function BoardPage({ boardId, userId }) {
           </DndContext>
           {showingPeople && (
             <PeopleWindow
-              boardId={boardId}
+              board={board}
               userId={userId}
               isOwner={role === 'owner'}
               onClose={() => setShowingPeople(false)}
@@ -433,12 +397,13 @@ function BoardPage({ boardId, userId }) {
               labels={labels}
               canEdit={canEdit}
               error={error}
-              onSave={saveCard}
-              onDelete={deleteCard}
+              onSave={tracked(saveCard)}
+              onDelete={tracked(deleteCard)}
               onClose={closeCard}
-              onCreateLabel={createLabel}
-              onDeleteLabel={deleteLabel}
+              onCreateLabel={tracked(createLabel)}
+              onDeleteLabel={tracked(deleteLabel)}
               onChangeChecklist={changeChecklist}
+              tracked={tracked}
             />
           )}
         </>

@@ -3,7 +3,8 @@ import { describeError } from './errors'
 import { supabase } from './supabase'
 
 // Shows who is on the board. The owner can also invite people, change roles and remove members.
-function PeopleWindow({ boardId, userId, isOwner, onClose, onLeft }) {
+function PeopleWindow({ board, userId, isOwner, onClose, onLeft }) {
+  const boardId = board.id
   const dialog = useRef(null)
   const [people, setPeople] = useState([])
   const [invites, setInvites] = useState([])
@@ -33,7 +34,8 @@ function PeopleWindow({ boardId, userId, isOwner, onClose, onLeft }) {
         if (error) setError(`Could not load the invites: ${describeError(error)}`)
         else setInvites(data)
       })
-  }, [boardId, isOwner, loadCount])
+    // The board is loaded again after every live update, so this list stays up to date too.
+  }, [board, boardId, isOwner, loadCount])
 
   // Runs one change, then loads the list again so it shows what the database really has.
   async function run(request, problem) {

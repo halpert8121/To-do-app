@@ -13,26 +13,31 @@ function CardWindow({
   onCreateLabel,
   onDeleteLabel,
   onChangeChecklist,
+  tracked,
 }) {
   const dialog = useRef(null)
-  const [original] = useState(card) // the card as it was when this window opened
-  const [title, setTitle] = useState(card.title)
-  const [description, setDescription] = useState(card.description)
-  const [dueDate, setDueDate] = useState(card.due_date ?? '')
-  const [pickedIds, setPickedIds] = useState(card.label_ids)
+  // Only what was changed here is kept in these, so everything else stays live.
+  const [drafts, setDrafts] = useState({}) // title, description and due_date
+  const [labelChanges, setLabelChanges] = useState({}) // label id: true to add, false to take off
   const [busy, setBusy] = useState(false)
 
-  // Leave out any label that was deleted while this window was open.
-  const labelExists = (id) => labels.some((label) => label.id === id)
-  const labelIds = pickedIds.filter(labelExists)
-  const addedLabels = labelIds.filter((id) => !original.label_ids.includes(id))
-  const removedLabels = original.label_ids.filter((id) => labelExists(id) && !labelIds.includes(id))
+  const title = drafts.title ?? card.title
+  const description = drafts.description ?? card.description
+  const dueDate = drafts.due_date ?? card.due_date ?? ''
+  const setDraft = (field, value) => setDrafts((current) => ({ ...current, [field]: value }))
+
+  const isOnCard = (id) => card.label_ids.includes(id)
+  const labelIds = labels.map((label) => label.id).filter((id) => labelChanges[id] ?? isOnCard(id))
+  const addedLabels = labelIds.filter((id) => !isOnCard(id))
+  const removedLabels = labels
+    .map((label) => label.id)
+    .filter((id) => isOnCard(id) && !labelIds.includes(id))
 
   // Only what was changed here gets saved, so it can't undo someone else's work.
   const changes = {}
-  if (title.trim() !== original.title) changes.title = title.trim()
-  if (description !== original.description) changes.description = description
-  if (dueDate !== (original.due_date ?? '')) changes.due_date = dueDate || null
+  if (title.trim() !== card.title) changes.title = title.trim()
+  if (description !== card.description) changes.description = description
+  if (dueDate !== (card.due_date ?? '')) changes.due_date = dueDate || null
   const hasChanges =
     Object.keys(changes).length > 0 || addedLabels.length > 0 || removedLabels.length > 0
 
@@ -84,7 +89,7 @@ function CardWindow({
           required
           readOnly={!canEdit}
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => setDraft('title', event.target.value)}
         />
 
         <label htmlFor="card-description">Description</label>
@@ -94,7 +99,7 @@ function CardWindow({
           maxLength={10000}
           readOnly={!canEdit}
           value={description}
-          onChange={(event) => setDescription(event.target.value)}
+          onChange={(event) => setDraft('description', event.target.value)}
         />
 
         <label htmlFor="card-due-date">Due date</label>
@@ -105,10 +110,10 @@ function CardWindow({
             max="9999-12-31"
             readOnly={!canEdit}
             value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
+            onChange={(event) => setDraft('due_date', event.target.value)}
           />
           {canEdit && dueDate && (
-            <button type="button" className="secondary" onClick={() => setDueDate('')}>
+            <button type="button" className="secondary" onClick={() => setDraft('due_date', '')}>
               Remove date
             </button>
           )}
@@ -118,7 +123,7 @@ function CardWindow({
           labels={labels}
           selectedIds={labelIds}
           canEdit={canEdit}
-          onChange={setPickedIds}
+          onToggle={(id, on) => setLabelChanges((current) => ({ ...current, [id]: on }))}
           onCreate={onCreateLabel}
           onDelete={onDeleteLabel}
         />
@@ -128,6 +133,7 @@ function CardWindow({
           items={card.checklist}
           canEdit={canEdit}
           onChange={(update) => onChangeChecklist(card.id, update)}
+          tracked={tracked}
         />
 
         {error && <p className="error" role="alert">{error}</p>}
