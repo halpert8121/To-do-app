@@ -2,16 +2,10 @@ import { useState } from 'react'
 
 const COLORS = ['green', 'yellow', 'orange', 'red', 'purple', 'blue']
 
-function LabelPicker({ labels, selectedIds, canEdit, onChange, onCreate, onDelete }) {
+function LabelPicker({ labels, selectedIds, canEdit, onToggle, onCreate, onDelete }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState(COLORS[0])
   const [busy, setBusy] = useState(false)
-
-  function toggle(id) {
-    onChange(
-      selectedIds.includes(id) ? selectedIds.filter((item) => item !== id) : [...selectedIds, id],
-    )
-  }
 
   async function handleCreate() {
     if (!name.trim() || busy) return
@@ -20,7 +14,7 @@ function LabelPicker({ labels, selectedIds, canEdit, onChange, onCreate, onDelet
     setBusy(false)
     if (label) {
       setName('')
-      onChange([...selectedIds, label.id])
+      onToggle(label.id, true)
     }
   }
 
@@ -58,7 +52,7 @@ function LabelPicker({ labels, selectedIds, canEdit, onChange, onCreate, onDelet
             <input
               type="checkbox"
               checked={selectedIds.includes(label.id)}
-              onChange={() => toggle(label.id)}
+              onChange={(event) => onToggle(label.id, event.target.checked)}
             />
             <span className={`badge label-${label.color}`}>{label.name}</span>
           </label>

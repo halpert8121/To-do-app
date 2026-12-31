@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 
 // Checklist changes are saved straight away, without the card's Save button.
 // onChange receives a function that turns the old items into the new ones.
-function Checklist({ cardId, items, canEdit, onChange }) {
+function Checklist({ cardId, items, canEdit, onChange, tracked }) {
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -62,7 +62,7 @@ function Checklist({ cardId, items, canEdit, onChange }) {
     // Enter adds the item instead of saving the whole card.
     if (event.key === 'Enter') {
       event.preventDefault()
-      addItem()
+      tracked(addItem)()
     }
   }
 
@@ -83,7 +83,7 @@ function Checklist({ cardId, items, canEdit, onChange }) {
               type="checkbox"
               checked={item.done}
               disabled={!canEdit}
-              onChange={(event) => setDone(item.id, event.target.checked)}
+              onChange={(event) => tracked(setDone)(item.id, event.target.checked)}
             />
             <span className={item.done ? 'done' : ''}>{item.title}</span>
           </label>
@@ -92,7 +92,7 @@ function Checklist({ cardId, items, canEdit, onChange }) {
               type="button"
               className="secondary"
               aria-label={`Delete item ${item.title}`}
-              onClick={() => deleteItem(item.id)}
+              onClick={() => tracked(deleteItem)(item.id)}
             >
               Delete
             </button>
@@ -110,7 +110,7 @@ function Checklist({ cardId, items, canEdit, onChange }) {
               onChange={(event) => setTitle(event.target.value)}
               onKeyDown={handleKeyDown}
             />
-            <button type="button" onClick={addItem} disabled={busy}>Add item</button>
+            <button type="button" onClick={tracked(addItem)} disabled={busy}>Add item</button>
           </div>
           <small>Checklist changes are saved right away.</small>
         </>

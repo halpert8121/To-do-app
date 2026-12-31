@@ -18,6 +18,21 @@ export async function createDatabase(files = sqlFiles) {
       select (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid
     $$;
     grant usage on schema auth, public to anon, authenticated;
+    create schema realtime;
+    create table realtime.messages (
+      topic text, extension text, event text, payload jsonb, private boolean
+    );
+    alter table realtime.messages enable row level security;
+    create function realtime.topic() returns text language sql stable as $$
+      select current_setting('realtime.topic', true)
+    $$;
+    create function realtime.send(payload jsonb, event text, topic text, private boolean default true)
+    returns void language sql as $$
+      insert into realtime.messages (topic, extension, event, payload, private)
+      values (topic, 'broadcast', event, payload, private)
+    $$;
+    grant usage on schema realtime to anon, authenticated;
+    grant select, insert on realtime.messages to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant all on functions to anon, authenticated;
   `)
